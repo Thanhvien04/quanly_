@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kho Hàng - Bảo Mật & Xuất Excel</title>
+    <style>
+        :root { --primary: #2563eb; --success: #22c55e; --warning: #f59e0b; --danger: #ef4444; --gray: #94a3b8; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f1f5f9; padding: 20px; }
+        .container { max-width: 1000px; margin: auto; background: white; padding: 25px; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.08); }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+        .badge { padding: 6px 15px; border-radius: 20px; font-size: 0.8em; font-weight: bold; display: flex; align-items: center; gap: 5px; }
+        .mode-edit { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .mode-readonly { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
+        th, td { border: 1px solid #e2e8f0; padding: 14px; text-align: center; }
+        th { background: #f8fafc; color: #64748b; font-size: 0.85em; text-transform: uppercase; }
+        input[type="number"] { width: 70px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; transition: 0.3s; }
+        input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+        input:disabled { background: #f8fafc; color: #94a3b8; border: 1px solid transparent; cursor: not-allowed; }
+        .status { padding: 4px 10px; border-radius: 10px; font-size: 0.85em; font-weight: bold; }
+        .con-hang { background: #dcfce7; color: #166534; }
+        .sap-het { background: #fef9c3; color: #854d0e; }
+        .het-hang { background: #fee2e2; color: #991b1b; }
+        .actions { margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+        button { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; color: white; }
+        .btn-save { background: var(--primary); }
+        .btn-unlock { background: var(--warning); }
+        .btn-excel { background: var(--success); }
+        button:hover { opacity: 0.9; transform: translateY(-1px); }
+        button:active { transform: translateY(0); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div>
+            <h2 style="margin:0">QUẢN LÝ KHO HÀNG</h2>
+            <div id="status-badge" class="badge"></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <label style="font-weight: bold; color: #475569;">Ngày:</label>
+            <input type="date" id="report-date" onchange="loadData()">
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Sản phẩm</th>
+                <th>Giá</th>
+                <th>Tồn đầu</th>
+                <th>Nhập</th>
+                <th>Xuất</th>
+                <th>Tồn cuối</th>
+                <th>Trạng thái</th>
+            </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+    </table>
+
+    <div class="actions">
+        <button id="btn-unlock" class="btn-unlock" onclick="unlockData()" style="display: none;">🔓 Mở khóa Admin</button>
+        <button class="btn-excel" onclick="exportToExcel()">📊 Xuất Excel Dự Phòng</button>
+        <button id="btn-save" class="btn-save" onclick="saveData()">💾 Lưu báo cáo</button>
+    </div>
+</div>
+
+<script>
+    const ADMIN_PASS = "1234"; 
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycby0Kb_Wl5TeTnnnIetfNDdmSBFQbT0ebL87Sp37QZrVSSGzoQBwjBIHYl8wG9KEK7jOJw/exec";
+    
+    const PRODUCTS = [
+        { name: "Khăn giấy", gia: 100000, tonGoc: 50 },
+        { name: "Nắp", gia: 250000, tonGoc: 20 },
+        { name: "Ống hút", gia: 150000, tonGoc: 10 },
+        { name: "Pepsi", gia: 100000, tonGoc: 50 },
+        { name: "7up", gia: 250000, tonGoc: 20 },
+        { name: "Sting", gia: 150000, tonGoc: 10 },
+        { name: "Nước lau sàn", gia: 100000, tonGoc: 50 },
+        { name: "Nước rửa chén", gia: 250000, tonGoc: 20 },
+        { name: "Ly trà đá", gia: 150000, tonGoc: 10 }
+    ];
+
+    let isUnlocked = false; 
+    const todayStr = new Date().toISOString().split('T')[0];
+    document.getElementById('report-date').value = todayStr;
+
+    function getStatus(tonCuoi, tonGoc) {
+        if (tonCuoi <= 0) return ['Hết hàng', 'het-hang'];
+        if (tonCuoi <= (tonGoc / 2)) return ['Sắp hết', 'sap-het'];
+        return ['Còn hàng', 'con-hang'];
+    }
+
+    function loadData() {
+        const selectedDate = document.getElementById('report-date').value;
+        const isToday = (selectedDate === todayStr);
+        const allData = JSON.parse(localStorage.getItem('kho_v4')) || {};
+        const canEdit = isToday || isUnlocked;
+
+        const badge = document.getElementById('status-badge');
+        badge.innerHTML = canEdit ? "🟢 CHẾ ĐỘ: ĐANG CHỈNH SỬA" : "🔴 CHẾ ĐỘ: CHỈ XEM (ĐÃ KHÓA)";
+        badge.className = `badge ${canEdit ? 'mode-edit' : 'mode-readonly'}`;
+        
+        document.getElementById('btn-save').style.display = canEdit ? 'block' : 'none';
+        document.getElementById('btn-unlock').style.display = (!isToday && !isUnlocked) ? 'block' : 'none';
+
+        const sortedDates = Object.keys(allData).sort().filter(d => d < selectedDate);
+        const lastDate = sortedDates[sortedDates.length - 1];
+
+        const tbody = document.getElementById('table-body');
+        tbody.innerHTML = '';
+
+        PRODUCTS.forEach((p, i) => {
+            let entry = (allData[selectedDate] && allData[selectedDate][p.name]) || { nhap: 0, xuat: 0 };
+            let tonDau = p.tonGoc;
+            if (lastDate) {
+                let prev = allData[lastDate][p.name];
+                tonDau = prev.tonDau + prev.nhap - prev.xuat;
+            }
+            let tonCuoi = tonDau + entry.nhap - entry.xuat;
+            let st = getStatus(tonCuoi, p.tonGoc);
+
+            tbody.innerHTML += `
+                <tr>
+                    <td style="text-align: left;"><b>${p.name}</b></td>
+                    <td>${p.gia.toLocaleString()}</td>
+                    <td style="font-weight: bold;">${tonDau}</td>
+                    <td><input type="number" value="${entry.nhap}" ${canEdit ? '' : 'disabled'} onchange="updateRow(${i}, ${tonDau})"></td>
+                    <td><input type="number" value="${entry.xuat}" ${canEdit ? '' : 'disabled'} onchange="updateRow(${i}, ${tonDau})"></td>
+                    <td style="background: #f8fafc;"><strong id="tc-${i}">${tonCuoi}</strong></td>
+                    <td><span id="st-${i}" class="status ${st[1]}">${st[0]}</span></td>
+                </tr>`;
+        });
+    }
+
+    function updateRow(i, tonDau) {
+        const row = document.querySelectorAll('tbody tr')[i];
+        const nhap = parseInt(row.querySelectorAll('input')[0].value) || 0;
+        const xuat = parseInt(row.querySelectorAll('input')[1].value) || 0;
+        const tonCuoi = tonDau + nhap - xuat;
+        const tonGoc = PRODUCTS[i].tonGoc;
+
+        document.getElementById(`tc-${i}`).innerText = tonCuoi;
+        const stEl = document.getElementById(`st-${i}`);
+        const st = getStatus(tonCuoi, tonGoc);
+        
+        stEl.innerText = st[0];
+        stEl.className = `status ${st[1]}`;
+    }
+
+    async function saveData() {
+        const selectedDate = document.getElementById('report-date').value;
+        const allData = JSON.parse(localStorage.getItem('kho_v4')) || {};
+        const items = [];
+        
+        document.querySelectorAll('tbody tr').forEach((row, i) => {
+            const name = row.cells[0].innerText;
+            const tonDau = parseInt(row.cells[2].innerText);
+            const nhap = parseInt(row.querySelectorAll('input')[0].value) || 0;
+            const xuat = parseInt(row.querySelectorAll('input')[1].value) || 0;
+            items.push({ name, tonDau, nhap, xuat });
+        });
+
+        allData[selectedDate] = {};
+        items.forEach(item => { allData[selectedDate][item.name] = item; });
+        localStorage.setItem('kho_v4', JSON.stringify(allData));
+
+        const btn = document.getElementById('btn-save');
+        btn.innerText = "⌛ ĐANG LƯU...";
+        btn.disabled = true;
+
+        try {
+            await fetch(WEB_APP_URL, {
+                method: "POST",
+                mode: "no-cors",
+                body: JSON.stringify({ date: selectedDate, items: items })
+            });
+            alert("✅ Đã lưu lên Google Sheets thành công!");
+            isUnlocked = false; 
+            loadData();
+        } catch (error) {
+            alert("❌ Lỗi kết nối: " + error);
+        } finally {
+            btn.innerText = "💾 LƯU BÁO CÁO";
+            btn.disabled = false;
+        }
+    }
+
+    function exportToExcel() {
+        const date = document.getElementById('report-date').value;
+        let csvContent = "\uFEFF"; 
+        csvContent += "Sản phẩm,Giá,Tồn đầu,Nhập,Xuất,Tồn cuối,Trạng thái\n";
+        
+        document.querySelectorAll('tbody tr').forEach(row => {
+            const rowData = [
+                row.cells[0].innerText,
+                row.cells[1].innerText.replace(/,/g, ""),
+                row.cells[2].innerText,
+                row.querySelectorAll('input')[0].value,
+                row.querySelectorAll('input')[1].value,
+                row.cells[5].innerText,
+                row.cells[6].innerText
+            ];
+            csvContent += rowData.join(",") + "\n";
+        });
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.setAttribute("download", `Bao-cao-kho-${date}.csv`);
+        link.click();
+    }
+
+    function unlockData() {
+        if (prompt("Nhập mật khẩu quản lý để chỉnh sửa ngày cũ:") === ADMIN_PASS) {
+            isUnlocked = true;
+            loadData();
+        } else {
+            alert("Mật khẩu không đúng!");
+        }
+    }
+
+    loadData();
+</script>
+</body>
+</html>
