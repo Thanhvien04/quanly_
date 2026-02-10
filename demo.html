@@ -2,68 +2,124 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kho Hàng - Bảo Mật & Xuất Excel</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Kho Hàng iPhone</title>
     <style>
-        :root { --primary: #2563eb; --success: #22c55e; --warning: #f59e0b; --danger: #ef4444; --gray: #94a3b8; }
-        body { font-family: 'Segoe UI', sans-serif; background: #f1f5f9; padding: 20px; }
-        .container { max-width: 1000px; margin: auto; background: white; padding: 25px; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.08); }
-        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
-        .badge { padding: 6px 15px; border-radius: 20px; font-size: 0.8em; font-weight: bold; display: flex; align-items: center; gap: 5px; }
-        .mode-edit { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
-        .mode-readonly { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
-        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
-        th, td { border: 1px solid #e2e8f0; padding: 14px; text-align: center; }
-        th { background: #f8fafc; color: #64748b; font-size: 0.85em; text-transform: uppercase; }
-        input[type="number"] { width: 70px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; transition: 0.3s; }
-        input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
-        input:disabled { background: #f8fafc; color: #94a3b8; border: 1px solid transparent; cursor: not-allowed; }
-        .status { padding: 4px 10px; border-radius: 10px; font-size: 0.85em; font-weight: bold; }
+        :root { 
+            --primary: #2563eb; --success: #22c55e; --warning: #f59e0b; 
+            --danger: #ef4444; --bg: #f8fafc; 
+        }
+        
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            background: var(--bg); margin: 0; padding: 10px; color: #1e293b;
+        }
+
+        .container { max-width: 100%; margin: auto; }
+
+        .header { 
+            background: white; padding: 15px; border-radius: 12px; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 15px;
+        }
+
+        h2 { margin: 0 0 10px 0; font-size: 1.2rem; text-align: center; color: var(--primary); }
+
+        .header-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+        .badge { 
+            padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: bold; 
+            text-transform: uppercase; flex: 1; text-align: center;
+        }
+        .mode-edit { background: #dcfce7; color: #166534; }
+        .mode-readonly { background: #fee2e2; color: #991b1b; }
+
+        #report-date { 
+            padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; 
+            font-size: 14px; width: 130px;
+        }
+
+        /* Tối ưu bảng cho di động */
+        .table-container { 
+            background: white; border-radius: 12px; overflow-x: auto; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        table { width: 100%; border-collapse: collapse; min-width: 500px; }
+        
+        th { 
+            background: #f1f5f9; padding: 12px 8px; font-size: 11px; 
+            color: #64748b; text-transform: uppercase; sticky; top: 0;
+        }
+
+        td { padding: 12px 8px; border-bottom: 1px solid #f1f5f9; text-align: center; font-size: 14px; }
+
+        .prod-name { text-align: left; font-weight: 600; font-size: 14px; color: #334155; }
+
+        /* Ô nhập liệu to hơn cho iPhone */
+        input[type="number"] { 
+            width: 55px; padding: 8px 4px; border: 1px solid #cbd5e1; 
+            border-radius: 6px; text-align: center; font-size: 16px; /* 16px để iOS không auto-zoom */
+        }
+
+        .status { 
+            padding: 3px 8px; border-radius: 6px; font-size: 10px; 
+            font-weight: bold; white-space: nowrap;
+        }
         .con-hang { background: #dcfce7; color: #166534; }
         .sap-het { background: #fef9c3; color: #854d0e; }
         .het-hang { background: #fee2e2; color: #991b1b; }
-        .actions { margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
-        button { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; color: white; }
-        .btn-save { background: var(--primary); }
-        .btn-unlock { background: var(--warning); }
-        .btn-excel { background: var(--success); }
-        button:hover { opacity: 0.9; transform: translateY(-1px); }
-        button:active { transform: translateY(0); }
+
+        /* Nút bấm kiểu iOS */
+        .actions { 
+            margin-top: 15px; display: grid; grid-template-columns: 1fr; gap: 10px; 
+            position: sticky; bottom: 10px;
+        }
+
+        button { 
+            padding: 14px; border: none; border-radius: 12px; font-weight: 600; 
+            font-size: 15px; cursor: pointer; transition: 0.2s;
+        }
+
+        .btn-save { background: var(--primary); color: white; width: 100%; }
+        .btn-excel { background: var(--success); color: white; }
+        .btn-unlock { background: var(--warning); color: white; }
+
+        button:active { opacity: 0.7; transform: scale(0.98); }
     </style>
 </head>
 <body>
 
 <div class="container">
     <div class="header">
-        <div>
-            <h2 style="margin:0">QUẢN LÝ KHO HÀNG</h2>
+        <h2>KHO HÀNG</h2>
+        <div class="header-meta">
             <div id="status-badge" class="badge"></div>
-        </div>
-        <div style="display: flex; align-items: center; gap: 10px;">
-            <label style="font-weight: bold; color: #475569;">Ngày:</label>
             <input type="date" id="report-date" onchange="loadData()">
         </div>
     </div>
 
-    <table>
-        <thead>
-            <tr>
-                <th>Sản phẩm</th>
-                <th>Giá</th>
-                <th>Tồn đầu</th>
-                <th>Nhập</th>
-                <th>Xuất</th>
-                <th>Tồn cuối</th>
-                <th>Trạng thái</th>
-            </tr>
-        </thead>
-        <tbody id="table-body"></tbody>
-    </table>
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th style="text-align: left;">Sản phẩm</th>
+                    <th>Tồn</th>
+                    <th>Nhập</th>
+                    <th>Xuất</th>
+                    <th>Cuối</th>
+                    <th>TT</th>
+                </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+        </table>
+    </div>
 
     <div class="actions">
         <button id="btn-unlock" class="btn-unlock" onclick="unlockData()" style="display: none;">🔓 Mở khóa Admin</button>
-        <button class="btn-excel" onclick="exportToExcel()">📊 Xuất Excel Dự Phòng</button>
-        <button id="btn-save" class="btn-save" onclick="saveData()">💾 Lưu báo cáo</button>
+        <button id="btn-save" class="btn-save" onclick="saveData()">💾 LƯU BÁO CÁO</button>
+        <button class="btn-excel" onclick="exportToExcel()">📊 Xuất CSV Dự Phòng</button>
     </div>
 </div>
 
@@ -72,15 +128,15 @@
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycby0Kb_Wl5TeTnnnIetfNDdmSBFQbT0ebL87Sp37QZrVSSGzoQBwjBIHYl8wG9KEK7jOJw/exec";
     
     const PRODUCTS = [
-        { name: "Khăn giấy", gia: 100000, tonGoc: 50 },
-        { name: "Nắp", gia: 250000, tonGoc: 20 },
-        { name: "Ống hút", gia: 150000, tonGoc: 10 },
-        { name: "Pepsi", gia: 100000, tonGoc: 50 },
-        { name: "7up", gia: 250000, tonGoc: 20 },
-        { name: "Sting", gia: 150000, tonGoc: 10 },
-        { name: "Nước lau sàn", gia: 100000, tonGoc: 50 },
-        { name: "Nước rửa chén", gia: 250000, tonGoc: 20 },
-        { name: "Ly trà đá", gia: 150000, tonGoc: 10 }
+        { name: "Khăn giấy", tonGoc: 50 },
+        { name: "Nắp", tonGoc: 20 },
+        { name: "Ống hút", tonGoc: 10 },
+        { name: "Pepsi", tonGoc: 50 },
+        { name: "7up", tonGoc: 20 },
+        { name: "Sting", tonGoc: 10 },
+        { name: "Lau sàn", tonGoc: 50 },
+        { name: "Rửa chén", tonGoc: 20 },
+        { name: "Ly trà đá", tonGoc: 10 }
     ];
 
     let isUnlocked = false; 
@@ -88,9 +144,9 @@
     document.getElementById('report-date').value = todayStr;
 
     function getStatus(tonCuoi, tonGoc) {
-        if (tonCuoi <= 0) return ['Hết hàng', 'het-hang'];
+        if (tonCuoi <= 0) return ['Hết', 'het-hang'];
         if (tonCuoi <= (tonGoc / 2)) return ['Sắp hết', 'sap-het'];
-        return ['Còn hàng', 'con-hang'];
+        return ['Còn', 'con-hang'];
     }
 
     function loadData() {
@@ -100,7 +156,7 @@
         const canEdit = isToday || isUnlocked;
 
         const badge = document.getElementById('status-badge');
-        badge.innerHTML = canEdit ? "🟢 CHẾ ĐỘ: ĐANG CHỈNH SỬA" : "🔴 CHẾ ĐỘ: CHỈ XEM (ĐÃ KHÓA)";
+        badge.innerHTML = canEdit ? "ĐANG CHỈNH SỬA" : "CHỈ XEM";
         badge.className = `badge ${canEdit ? 'mode-edit' : 'mode-readonly'}`;
         
         document.getElementById('btn-save').style.display = canEdit ? 'block' : 'none';
@@ -124,12 +180,11 @@
 
             tbody.innerHTML += `
                 <tr>
-                    <td style="text-align: left;"><b>${p.name}</b></td>
-                    <td>${p.gia.toLocaleString()}</td>
-                    <td style="font-weight: bold;">${tonDau}</td>
-                    <td><input type="number" value="${entry.nhap}" ${canEdit ? '' : 'disabled'} onchange="updateRow(${i}, ${tonDau})"></td>
-                    <td><input type="number" value="${entry.xuat}" ${canEdit ? '' : 'disabled'} onchange="updateRow(${i}, ${tonDau})"></td>
-                    <td style="background: #f8fafc;"><strong id="tc-${i}">${tonCuoi}</strong></td>
+                    <td class="prod-name">${p.name}</td>
+                    <td style="color: #64748b;">${tonDau}</td>
+                    <td><input type="number" value="${entry.nhap}" ${canEdit ? '' : 'disabled'} oninput="updateRow(${i}, ${tonDau})"></td>
+                    <td><input type="number" value="${entry.xuat}" ${canEdit ? '' : 'disabled'} oninput="updateRow(${i}, ${tonDau})"></td>
+                    <td><strong id="tc-${i}">${tonCuoi}</strong></td>
                     <td><span id="st-${i}" class="status ${st[1]}">${st[0]}</span></td>
                 </tr>`;
         });
@@ -145,7 +200,6 @@
         document.getElementById(`tc-${i}`).innerText = tonCuoi;
         const stEl = document.getElementById(`st-${i}`);
         const st = getStatus(tonCuoi, tonGoc);
-        
         stEl.innerText = st[0];
         stEl.className = `status ${st[1]}`;
     }
@@ -157,7 +211,7 @@
         
         document.querySelectorAll('tbody tr').forEach((row, i) => {
             const name = row.cells[0].innerText;
-            const tonDau = parseInt(row.cells[2].innerText);
+            const tonDau = parseInt(row.cells[1].innerText);
             const nhap = parseInt(row.querySelectorAll('input')[0].value) || 0;
             const xuat = parseInt(row.querySelectorAll('input')[1].value) || 0;
             items.push({ name, tonDau, nhap, xuat });
@@ -177,49 +231,36 @@
                 mode: "no-cors",
                 body: JSON.stringify({ date: selectedDate, items: items })
             });
-            alert("✅ Đã lưu lên Google Sheets thành công!");
+            alert("✅ Đã lưu thành công!");
             isUnlocked = false; 
             loadData();
         } catch (error) {
-            alert("❌ Lỗi kết nối: " + error);
+            alert("❌ Lỗi: " + error);
         } finally {
             btn.innerText = "💾 LƯU BÁO CÁO";
             btn.disabled = false;
         }
     }
 
+    function unlockData() {
+        if (prompt("Mật khẩu:") === ADMIN_PASS) {
+            isUnlocked = true;
+            loadData();
+        }
+    }
+
     function exportToExcel() {
         const date = document.getElementById('report-date').value;
-        let csvContent = "\uFEFF"; 
-        csvContent += "Sản phẩm,Giá,Tồn đầu,Nhập,Xuất,Tồn cuối,Trạng thái\n";
-        
+        let csvContent = "\uFEFFSản phẩm,Tồn đầu,Nhập,Xuất,Tồn cuối\n";
         document.querySelectorAll('tbody tr').forEach(row => {
-            const rowData = [
-                row.cells[0].innerText,
-                row.cells[1].innerText.replace(/,/g, ""),
-                row.cells[2].innerText,
-                row.querySelectorAll('input')[0].value,
-                row.querySelectorAll('input')[1].value,
-                row.cells[5].innerText,
-                row.cells[6].innerText
-            ];
+            const rowData = [row.cells[0].innerText, row.cells[1].innerText, row.querySelectorAll('input')[0].value, row.querySelectorAll('input')[1].value, row.cells[4].innerText];
             csvContent += rowData.join(",") + "\n";
         });
-
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
-        link.setAttribute("download", `Bao-cao-kho-${date}.csv`);
+        link.download = `Kho-${date}.csv`;
         link.click();
-    }
-
-    function unlockData() {
-        if (prompt("Nhập mật khẩu quản lý để chỉnh sửa ngày cũ:") === ADMIN_PASS) {
-            isUnlocked = true;
-            loadData();
-        } else {
-            alert("Mật khẩu không đúng!");
-        }
     }
 
     loadData();
